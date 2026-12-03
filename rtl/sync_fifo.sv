@@ -19,7 +19,7 @@
 //   - A read and a write in the same cycle are both accepted if each is allowed.
 //   - Writes while full and reads while empty are dropped silently (no error flag).
 // -------------------------------------------------------------------------------
-
+`timescale 1ns/1ps
 module sync_fifo #(
     parameter int DATA_W = 8,
     parameter int DEPTH  = 8
