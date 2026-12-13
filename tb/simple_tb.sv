@@ -1,5 +1,6 @@
 // Simple testbench that verifies the basic functionality of our FIFO.
 // Tested reset, empty flag, read after write
+// Learned this is called a "smoke test"
 
 `timescale 1ns/1ps
 
@@ -8,27 +9,27 @@ module simple_tb;
     // Width and depth in one place
     localparam int W = 8;
     localparam int D = 8;
+    
+    // Instantiate the DUT
+    // logic       rst_n, wr_en, full, rd_en, empty;
+    // logic [W-1:0] wr_data, rd_data;
+    // sync_fifo #(.DATA_W(W), .DEPTH(D)) dut (.*);
+
+    fifo_if #(.DATA_W(W)) vif(clk); // other way with the interface for our UVM tb
+    sync_fifo #(.DATA_W(W), .DEPTH(D)) dut (
+        .clk    (vif.clk),
+        .rst_n  (vif.rst_n),
+        .wr_en  (vif.wr_en),
+        .wr_data(vif.wr_data),
+        .full   (vif.full),
+        .rd_en  (vif.rd_en),
+        .rd_data(vif.rd_data),
+        .empty  (vif.empty)
+    );
 
     // Clock generation
     logic clk = 0;
     always #5 clk = ~clk;
-    
-    // Instantiate the DUT
-    logic       rst_n, wr_en, full, rd_en, empty;
-    logic [W:0] wr_data, rd_data;
-    sync_fifo #(.DATA_W(W), .DEPTH(D)) dut (.*);
-
-    // fifo_if #(.DATA_W(W)) vif(clk); // other way with the interface for our UVM tb
-    // sync_fifo #(.DATA_W(8), .DEPTH(D)) dut (
-    //     .clk    (vif.clk),
-    //     .rst_n  (vif.rst_n),
-    //     .wr_en  (vif.wr_en),
-    //     .wr_data(vif.wr_data),
-    //     .full   (vif.full),
-    //     .rd_en  (vif.rd_en),
-    //     .rd_data(vif.rd_data),
-    //     .empty  (vif.empty)
-    // );
 
     initial begin
 
