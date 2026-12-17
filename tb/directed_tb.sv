@@ -9,7 +9,7 @@ module directed_tb;
 
     // Clock
     logic clk; initial clk = 0;
-    always #5 clk = ~clk;
+    always #5 clk = ~clk; // 1/10ns = 100MHz
 
     // Interface and DUT (same as simple_tb)
     fifo_if #(.DATA_W(W)) vif (clk);
@@ -27,26 +27,26 @@ module directed_tb;
     int errors = 0;
 
     task automatic do_reset();
-        vif.rst_n   = 0;
-        vif.wr_en   = 0;
-        vif.rd_en   = 0;
-        vif.wr_data = '0;
+        vif.rst_n   <= 0;
+        vif.wr_en   <= 0;
+        vif.rd_en   <= 0;
+        vif.wr_data <= '0;
         repeat (2) @(negedge clk);
-        vif.rst_n = 1;
+        vif.rst_n <= 1;
         @(negedge clk);
     endtask
 
     task automatic write(input logic [W-1:0] data);
-        vif.wr_en   = 1;
-        vif.wr_data = data;
+        vif.wr_en   <= 1;
+        vif.wr_data <= data;
         @(negedge clk);
-        vif.wr_en   = 0;
+        vif.wr_en   <= 0;
     endtask
 
     task automatic read(input logic [W-1:0] expected);
-        vif.rd_en = 1;
+        vif.rd_en <= 1;
         @(negedge clk);
-        vif.rd_en = 0;
+        vif.rd_en <= 0;
         // Check
         if (vif.rd_data !== expected) begin
             $display("FAIL: rd_data = %0h | expected = %0h", vif.rd_data, expected);
@@ -55,12 +55,12 @@ module directed_tb;
     endtask
 
     task automatic write_read(input logic [W-1:0] data, input logic [W-1:0] expected);
-        vif.wr_en   = 1;
-        vif.wr_data = data;
-        vif.rd_en   = 1;
+        vif.wr_en   <= 1;
+        vif.wr_data <= data;
+        vif.rd_en   <= 1;
         @(negedge clk);
-        vif.wr_en = 0;
-        vif.rd_en = 0;
+        vif.wr_en <= 0;
+        vif.rd_en <= 0;
 
         // Check
         if (vif.rd_data !== expected) begin

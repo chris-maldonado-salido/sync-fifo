@@ -6,8 +6,9 @@ As of right now, this is what I aim to accomplish:
 - Write the RTL from scratch
 - Build a verification plan
 - Directed TB
-- UVM constrained-random TB
-- Assertions (SVA)
+- OOP TB
+- UVM TB
+- Assertions
 - Functional coverage and closure
 - Regression scripts
 - Bug injection
