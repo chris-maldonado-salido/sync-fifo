@@ -7,7 +7,7 @@
 #   make waves          open the waveform
 #   make clean          delete build outputs
 
-TOP    ?= directed_tb
+TOP    ?= oop_tb
 
 RTL    = rtl/sync_fifo.sv
 TB     = tb/fifo_if.sv tb/$(TOP).sv

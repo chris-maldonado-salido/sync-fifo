@@ -12,59 +12,59 @@ module directed_tb;
     always #5 clk = ~clk; // 1/10ns = 100MHz
 
     // Interface and DUT (same as simple_tb)
-    fifo_if #(.DATA_W(W)) vif (clk);
+    fifo_if #(.DATA_W(W)) dut_if (clk);
     sync_fifo #(.DATA_W(W), .DEPTH(D)) dut (
-        .clk    (vif.clk),
-        .rst_n  (vif.rst_n),
-        .wr_en  (vif.wr_en),
-        .wr_data(vif.wr_data),
-        .full   (vif.full),
-        .rd_en  (vif.rd_en),
-        .rd_data(vif.rd_data),
-        .empty  (vif.empty)
+        .clk    (dut_if.clk),
+        .rst_n  (dut_if.rst_n),
+        .wr_en  (dut_if.wr_en),
+        .wr_data(dut_if.wr_data),
+        .full   (dut_if.full),
+        .rd_en  (dut_if.rd_en),
+        .rd_data(dut_if.rd_data),
+        .empty  (dut_if.empty)
     );
 
     int errors = 0;
 
     task automatic do_reset();
-        vif.rst_n   <= 0;
-        vif.wr_en   <= 0;
-        vif.rd_en   <= 0;
-        vif.wr_data <= '0;
+        dut_if.rst_n   <= 0;
+        dut_if.wr_en   <= 0;
+        dut_if.rd_en   <= 0;
+        dut_if.wr_data <= '0;
         repeat (2) @(negedge clk);
-        vif.rst_n <= 1;
+        dut_if.rst_n <= 1;
         @(negedge clk);
     endtask
 
     task automatic write(input logic [W-1:0] data);
-        vif.wr_en   <= 1;
-        vif.wr_data <= data;
+        dut_if.wr_en   <= 1;
+        dut_if.wr_data <= data;
         @(negedge clk);
-        vif.wr_en   <= 0;
+        dut_if.wr_en   <= 0;
     endtask
 
     task automatic read(input logic [W-1:0] expected);
-        vif.rd_en <= 1;
+        dut_if.rd_en <= 1;
         @(negedge clk);
-        vif.rd_en <= 0;
+        dut_if.rd_en <= 0;
         // Check
-        if (vif.rd_data !== expected) begin
-            $display("FAIL: rd_data = %0h | expected = %0h", vif.rd_data, expected);
+        if (dut_if.rd_data !== expected) begin
+            $display("FAIL: rd_data = %0h | expected = %0h", dut_if.rd_data, expected);
             errors++;
         end
     endtask
 
     task automatic write_read(input logic [W-1:0] data, input logic [W-1:0] expected);
-        vif.wr_en   <= 1;
-        vif.wr_data <= data;
-        vif.rd_en   <= 1;
+        dut_if.wr_en   <= 1;
+        dut_if.wr_data <= data;
+        dut_if.rd_en   <= 1;
         @(negedge clk);
-        vif.wr_en <= 0;
-        vif.rd_en <= 0;
+        dut_if.wr_en <= 0;
+        dut_if.rd_en <= 0;
 
         // Check
-        if (vif.rd_data !== expected) begin
-            $display("FAIL: rd_data = %0h | expected = %0h", vif.rd_data, expected);
+        if (dut_if.rd_data !== expected) begin
+            $display("FAIL: rd_data = %0h | expected = %0h", dut_if.rd_data, expected);
             errors++;
         end
     endtask
@@ -75,7 +75,7 @@ module directed_tb;
         do_reset();
         write(W'(1));
         read(W'(1));
-        if (vif.empty !== 1) begin
+        if (dut_if.empty !== 1) begin
             $display("FAIL smoke: Not empty at the end");
             errors++;
         end
@@ -89,9 +89,9 @@ module directed_tb;
         read(W'(1)); // recall expected value is passed
         do_reset();
         // Check: Flags depend on wptr and rptr
-        if (vif.empty !== 1 || vif.full !== 0 || vif.rd_data !== '0) begin
+        if (dut_if.empty !== 1 || dut_if.full !== 0 || dut_if.rd_data !== '0) begin
             $display("FAIL reset: empty = %0b, full = %0b, rd_data = %0h",
-                     vif.empty, vif.full, vif.rd_data);
+                     dut_if.empty, dut_if.full, dut_if.rd_data);
             errors++;
         end
     endtask
@@ -104,7 +104,7 @@ module directed_tb;
         for (int i = 0; i < D; i++) begin
             write(W'(i + 1));
         end
-        if (vif.full !== 1) begin
+        if (dut_if.full !== 1) begin
             $display("FAIL fill_drain: FIFO not full after %0d writes", D);
             errors++;
         end
@@ -113,8 +113,8 @@ module directed_tb;
         for (int i = 0; i < D; i++) begin
             read(W'(i + 1));
         end
-        if (vif.empty !== 1 || vif.full !== 0) begin
-            $display("FAIL fill_drain: after drain empty = %0b, full = %0b", vif.empty, vif.full);
+        if (dut_if.empty !== 1 || dut_if.full !== 0) begin
+            $display("FAIL fill_drain: after drain empty = %0b, full = %0b", dut_if.empty, dut_if.full);
             errors++;
         end
     endtask
@@ -138,7 +138,7 @@ module directed_tb;
         end
 
         // Check: if the extra writes moved wptr, the FIFO isn't empty yet
-        if (vif.empty !== 1) begin
+        if (dut_if.empty !== 1) begin
             $display("FAIL overflow: not empty after %0d reads", D);
             errors++;
         end
@@ -157,7 +157,7 @@ module directed_tb;
         read(W'(1));
 
         // Check: Bad read should not have moved rptr
-        if (vif.empty !== 1) begin
+        if (dut_if.empty !== 1) begin
             $display("FAIL underflow: not empty after reads while empty");
             errors++;
         end
@@ -179,7 +179,7 @@ module directed_tb;
         for (int i = 1; i <= D/2; i++) begin
             read(W'(i + 1)); // 2...D/2+1, in order
         end
-        if (vif.empty !== 1) begin
+        if (dut_if.empty !== 1) begin
             $display("FAIL simul_rw half: not empty after drain");
             errors++;
         end
@@ -189,12 +189,12 @@ module directed_tb;
         write(W'(1));
         read(W'(1)); // empty, rd_data = 1
         write_read(W'(2), W'(1)); // rd_data must stay 1
-        if (vif.empty !== 0) begin
+        if (dut_if.empty !== 0) begin
             $display("FAIL simul_rw empty: write was dropped");
             errors++;
         end
         read(W'(2)); // the write landed
-        if (vif.empty !== 1) begin
+        if (dut_if.empty !== 1) begin
             $display("FAIL simul_rw empty: not empty after drain");
             errors++;
         end
@@ -205,14 +205,14 @@ module directed_tb;
             write(W'(i + 1)); // 1..D
         end
         write_read(W'(D + 1), W'(1)); // read oldest (1), D+1 dropped
-        if (vif.full !== 0) begin
+        if (dut_if.full !== 0) begin
             $display("FAIL simul_rw full: still full after read");
             errors++;
         end
         for (int i = 1; i < D; i++) begin
             read(W'(i + 1)); // 2..D; D+1 must not appear
         end
-        if (vif.empty !== 1) begin
+        if (dut_if.empty !== 1) begin
             $display("FAIL simul_rw full: not empty after drain");
             errors++;
         end
@@ -239,7 +239,7 @@ module directed_tb;
             for (int i = 0; i < D; i++) begin
                 write(W'(wr_val++));
             end
-            if (vif.full !== 1) begin
+            if (dut_if.full !== 1) begin
                 $display("FAIL wrap round %0d: not full after %0d writes", round, D);
                 errors++;
             end
@@ -247,7 +247,7 @@ module directed_tb;
             for (int i = 0; i < D; i++) begin
                 read(W'(rd_val++));
             end
-            if (vif.empty !== 1) begin
+            if (dut_if.empty !== 1) begin
                 $display("FAIL wrap round %0d: not empty after %0d reads", round, D);
                 errors++;
             end
